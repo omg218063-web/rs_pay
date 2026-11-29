@@ -18,6 +18,17 @@
   const TX_LABEL = { deposit: "ডিপোজিট", purchase: "কেনাকাটা", refund: "ফেরত", adjust: "অ্যাডজাস্টমেন্ট", bonus: "বোনাস" };
   const PREFIX = { "017": "gp", "013": "gp", "019": "bl", "014": "bl", "018": "robi", "016": "airtel", "015": "teletalk" };
 
+  // bottom bar / sidebar labels + icons can be changed from the admin panel
+  const navItem = (key) => {
+    const d = NAV.find((n) => n[0] === key) || [key, "•", key];
+    const c = (S.site.nav || []).find((n) => n.key === key) || {};
+    return { icon: c.icon || d[1], label: c.label || d[2], image: c.image || "" };
+  };
+  const DEFMENU = { wallet: ["💰", "ওয়ালেট ও লেনদেন"], orders: ["📋", "অর্ডার হিস্ট্রি"], bills: ["🧾", "বিল পে"], edit: ["✏️", "প্রোফাইল, ছবি ও কালার"], password: ["🔑", "পাসওয়ার্ড পরিবর্তন"], whatsapp: ["💬", "WhatsApp সাপোর্ট"], call: ["📞", "কল করুন"], logout: ["🚪", "লগআউট"] };
+  const menuItem = (k) => {
+    const c = (S.site.menu || []).find((x) => x.key === k) || {};
+    return { i: vis(c.image, c.icon || DEFMENU[k][0]), l: c.label || DEFMENU[k][1] };
+  };
   const ops = () => S.site.operators.filter((o) => o.active);
   const op = (id) => S.site.operators.find((o) => o.id === id);
   const media = (id) => `/api/media/${esc(id)}`;
@@ -77,8 +88,9 @@
     applyMyColor();
     $("balTop").textContent = taka(S.me.balance);
 
-    $("sideNav").innerHTML = NAV.map(([k, i, l]) => `<a href="#/${k}" data-nav="${k}"><i>${i}</i>${l}</a>`).join("");
-    $("tabBar").innerHTML = TAB.map((k) => { const n = NAV.find((x) => x[0] === k); return `<a href="#/${k}" data-nav="${k}"><i>${n[1]}</i><span>${n[2]}</span></a>`; }).join("");
+    $("sideNav").innerHTML = NAV.map(([k]) => { const n = navItem(k); return `<a href="#/${k}" data-nav="${k}"><i>${vis(n.image, n.icon)}</i>${esc(n.label)}</a>`; }).join("");
+    const tabs = (S.site.nav && S.site.nav.length ? S.site.nav.map((n) => n.key) : TAB);
+    $("tabBar").innerHTML = tabs.map((k) => { const n = navItem(k); return `<a href="#/${k}" data-nav="${k}"><i>${vis(n.image, n.icon)}</i><span>${esc(n.label)}</span></a>`; }).join("");
 
     const m = S.site.maintenance;
     if (m.active) { const n = $("notice"); n.hidden = false; n.className = "notice warn"; n.textContent = m.message; }
@@ -104,7 +116,7 @@
     const name = (location.hash.replace(/^#\/?/, "") || "home").split("?")[0];
     const key = pages[name] ? name : "home";
     document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === key));
-    $("pageTitle").textContent = (NAV.find((n) => n[0] === key) || [])[2] || "";
+    $("pageTitle").textContent = navItem(key).label;
     view.innerHTML = skeleton(3);
     window.scrollTo(0, 0);
     try { await pages[key](); } catch (e) { view.innerHTML = empty("⚠️", e.message); }
@@ -193,14 +205,17 @@
         <div class="acts"><a class="btn solid" href="#/wallet">+ টাকা যোগ করুন</a><a class="btn" href="#/orders">অর্ডার হিস্ট্রি</a></div>
       </div>
       <div class="quick">${cats.map((c) => `<a class="q" href="${esc(c.link)}"><i${c.color ? ` style="background:color-mix(in srgb, ${esc(c.color)} 24%, transparent)"` : ""}>${vis(c.image, c.icon)}</i>${esc(c.title)}</a>`).join("")}</div>
-      ${banners.length ? `<div class="sec-title"><h3>অফার</h3></div><div class="banners">${banners.map((b) => {
+      ${banners.length ? `<div class="sec-title"><h3>অফার</h3></div><div class="banners" id="bnr">${banners.map((b) => {
         const tag = b.link ? "a" : "div";
         return `<${tag}${b.link ? ` href="${esc(b.link)}"` : ""} class="bn s${b.style}${b.imageId ? " img" : ""}"${b.imageId ? ` style="background-image:url('/api/media/${esc(b.imageId)}')"` : ""}><b>${esc(b.title)}</b><span>${esc(b.text)}</span></${tag}>`;
-      }).join("")}</div>` : ""}
+      }).join("")}</div><div class="dots" id="dots">${banners.map((_, i) => `<i class="${i === 0 ? "on" : ""}"></i>`).join("")}</div>` : ""}
       ${S.services.length ? `<div class="sec-title"><h3>বিল পেমেন্ট</h3><a href="#/bills">সব দেখুন</a></div>
         <div class="bill-grid">${S.services.slice(0, 4).map((s) => `<button class="bill" data-bill="${esc(s.key)}"><i>${vis(s.image, s.icon)}</i><b>${esc(s.name)}</b></button>`).join("")}</div>` : ""}
       <div class="sec-title"><h3>সাম্প্রতিক অর্ডার</h3><a href="#/orders">সব দেখুন</a></div>
-      <div id="recent">${skeleton(2)}</div>`;
+      <div id="recent">${skeleton(2)}</div>
+      ${aboutCard()}`;
+    const ab = $("aboutMore"); if (ab) ab.addEventListener("click", aboutSheet);
+    startSlider();
     view.querySelectorAll("[data-bill]").forEach((b) => b.addEventListener("click", () => billSheet(b.dataset.bill)));
     try {
       const { items } = await api("/api/orders?limit=3");
@@ -216,6 +231,64 @@
   }
   function bindOrders(root, items) {
     root.querySelectorAll("[data-order]").forEach((b) => b.addEventListener("click", () => receipt(items.find((o) => o._id === b.dataset.order))));
+  }
+
+  // ---- banner slider: auto-advances, swipe works, pauses while the user touches it ----
+  function startSlider() {
+    const el = $("bnr");
+    if (!el) return;
+    const items = [...el.children];
+    if (items.length < 2) return;
+    const dots = [...document.querySelectorAll("#dots i")];
+    let idx = 0, pauseUntil = 0;
+    const sync = () => {
+      const mid = el.scrollLeft + el.clientWidth / 2;
+      let best = 0, bd = Infinity;
+      items.forEach((it, i) => { const d = Math.abs(it.offsetLeft + it.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = i; } });
+      idx = best;
+      dots.forEach((d, i) => d.classList.toggle("on", i === best));
+    };
+    el.addEventListener("scroll", sync, { passive: true });
+    ["touchstart", "pointerdown", "wheel"].forEach((ev) => el.addEventListener(ev, () => { pauseUntil = Date.now() + 8000; }, { passive: true }));
+    dots.forEach((d, i) => d.addEventListener("click", () => go(i)));
+    const go = (i) => el.scrollTo({ left: items[i].offsetLeft - (el.clientWidth - items[i].offsetWidth) / 2, behavior: "smooth" });
+    const sl = S.site.slider || {};
+    if (sl.autoplay === false) return;
+    const t = setInterval(() => {
+      if (!document.body.contains(el)) return clearInterval(t);
+      if (Date.now() < pauseUntil || document.hidden) return;
+      go((idx + 1) % items.length);
+    }, Math.max(2, sl.appSeconds || 4) * 1000);
+  }
+
+  // ---- About (set from admin → সাইট সেটিংস → আমাদের সম্পর্কে) ----
+  function aboutCard() {
+    const a = S.site.about || {};
+    if (!a.active || !(a.title || a.text)) return "";
+    const c = S.site.contact || {};
+    const short = a.text.length > 170 ? a.text.slice(0, 170).trim() + "…" : a.text;
+    return `<div class="sec-title"><h3>${esc(a.eyebrow || "আমাদের সম্পর্কে")}</h3></div>
+      <div class="card about-card">
+        ${a.image ? `<img class="about-img" src="${media(a.image)}" alt="" loading="lazy">` : ""}
+        <h4>${esc(a.title)}</h4><p class="muted">${esc(short)}</p>
+        <div class="row2" style="margin-top:12px"><button class="btn btn-primary btn-sm" id="aboutMore">আরও জানুন</button>
+          ${c.whatsapp ? `<a class="btn btn-ghost btn-sm" href="https://wa.me/${esc(c.whatsapp.replace(/\D/g, ""))}" target="_blank" rel="noopener">💬 যোগাযোগ</a>` : c.phone ? `<a class="btn btn-ghost btn-sm" href="tel:${esc(c.phone)}">📞 কল করুন</a>` : "<span></span>"}</div>
+      </div>`;
+  }
+
+  function aboutSheet() {
+    const a = S.site.about || {}, c = S.site.contact || {};
+    const det = (a.details || []).filter((d) => d.value);
+    sheet(`
+      ${a.image ? `<img class="about-img" src="${media(a.image)}" alt="">` : ""}
+      <h3>${esc(a.title)}</h3>
+      <p class="muted" style="margin-bottom:14px;white-space:pre-line">${esc(a.text)}</p>
+      ${a.mission ? `<div class="mv"><b>🎯 আমাদের লক্ষ্য</b><p>${esc(a.mission)}</p></div>` : ""}
+      ${a.vision ? `<div class="mv"><b>🔭 আমাদের স্বপ্ন</b><p>${esc(a.vision)}</p></div>` : ""}
+      ${(a.highlights || []).length ? `<div class="hl">${a.highlights.map((h) => `<div><i>${esc(h.icon)}</i><b>${esc(h.title)}</b><small>${esc(h.text)}</small></div>`).join("")}</div>` : ""}
+      ${det.length ? `<div class="kv" style="margin-top:14px">${det.map((d) => `<div><span>${esc(d.label)}</span><b>${esc(d.value)}</b></div>`).join("")}</div>` : ""}
+      ${c.phone || c.email || c.address ? `<div class="kv" style="margin-top:12px">${c.phone ? `<div><span>ফোন</span><b>${esc(c.phone)}</b></div>` : ""}${c.email ? `<div><span>ইমেইল</span><b>${esc(c.email)}</b></div>` : ""}${c.address ? `<div><span>ঠিকানা</span><b>${esc(c.address)}</b></div>` : ""}</div>` : ""}
+      <button class="btn btn-primary btn-block" data-close style="margin-top:16px">ঠিক আছে</button>`, (el, close) => el.querySelector("[data-close]").addEventListener("click", close));
   }
 
   // ================= RECHARGE =================
@@ -472,18 +545,20 @@
       <div class="ref-box"><div><small class="muted">আপনার রেফার কোড</small><br><b>${esc(u.referralCode)}</b>${S.site.referral.bonus ? `<br><small class="muted">বন্ধু প্রথম ডিপোজিট করলে ${taka(S.site.referral.bonus)} বোনাস</small>` : ""}</div>
         <button class="btn btn-gold btn-sm" id="refCopy">লিংক কপি</button></div>
       <div class="menu" style="margin-top:10px">
-        <a href="#/wallet"><i>💰</i>ওয়ালেট ও লেনদেন</a>
-        <a href="#/orders"><i>📋</i>অর্ডার হিস্ট্রি</a>
-        <a href="#/bills"><i>🧾</i>বিল পে</a>
-        <button id="editP"><i>✏️</i>প্রোফাইল, ছবি ও কালার</button>
-        <button id="pwP"><i>🔑</i>পাসওয়ার্ড পরিবর্তন</button>
-        ${c.whatsapp ? `<a href="https://wa.me/${esc(c.whatsapp.replace(/\D/g, ""))}" target="_blank" rel="noopener"><i>💬</i>WhatsApp সাপোর্ট</a>` : ""}
-        ${c.phone ? `<a href="tel:${esc(c.phone)}"><i>📞</i>কল করুন: ${esc(c.phone)}</a>` : ""}
-        <button id="outP" style="color:var(--bad)"><i>🚪</i>লগআউট</button>
+        <a href="#/wallet"><i>${menuItem("wallet").i}</i>${esc(menuItem("wallet").l)}</a>
+        <a href="#/orders"><i>${menuItem("orders").i}</i>${esc(menuItem("orders").l)}</a>
+        <a href="#/bills"><i>${menuItem("bills").i}</i>${esc(menuItem("bills").l)}</a>
+        <button id="editP"><i>${menuItem("edit").i}</i>${esc(menuItem("edit").l)}</button>
+        <button id="pwP"><i>${menuItem("password").i}</i>${esc(menuItem("password").l)}</button>
+        ${c.whatsapp ? `<a href="https://wa.me/${esc(c.whatsapp.replace(/\D/g, ""))}" target="_blank" rel="noopener"><i>${menuItem("whatsapp").i}</i>${esc(menuItem("whatsapp").l)}</a>` : ""}
+        ${c.phone ? `<a href="tel:${esc(c.phone)}"><i>${menuItem("call").i}</i>${esc(menuItem("call").l)}: ${esc(c.phone)}</a>` : ""}
+        ${S.site.about && S.site.about.active ? `<button id="aboutP"><i>ℹ️</i>আমাদের সম্পর্কে</button>` : ""}
+        <button id="outP" style="color:var(--bad)"><i>${menuItem("logout").i}</i>${esc(menuItem("logout").l)}</button>
       </div>
       <div class="admin-entry"><button id="admP">🔐 অ্যাডমিন প্যানেল</button></div>`;
     $("refCopy").addEventListener("click", () => copy(link));
     $("outP").addEventListener("click", S.logout);
+    if ($("aboutP")) $("aboutP").addEventListener("click", aboutSheet);
     $("admP").addEventListener("click", () => sheet(`
       <h3>🔐 অ্যাডমিন প্যানেল</h3>
       <p class="muted small" style="margin-bottom:12px">অ্যাডমিন পাসওয়ার্ড দিন।</p>
