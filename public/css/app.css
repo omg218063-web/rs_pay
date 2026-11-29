@@ -208,3 +208,20 @@ h3 img.vis { display: inline-block; width: 26px; height: 26px; border-radius: 8p
 .sw.on { border-color: var(--text); transform: scale(1.12); }
 .swatches input[type=color] { width: 38px; height: 38px; border: 0; padding: 0; border-radius: 50%; background: none; cursor: pointer; }
 @media (min-width: 960px) { .game-grid { grid-template-columns: repeat(4, 1fr); } }
+
+/* ---- admin-set icons, banner dots, about ---- */
+.tabbar a i, .side-nav a i { display: grid; place-items: center; width: 28px; height: 28px; margin: 0 auto; }
+.side-nav a i { margin: 0; width: 24px; height: 24px; }
+.tabbar a i img.vis, .side-nav a i img.vis, .menu i img.vis { border-radius: 8px; }
+.menu i { display: grid; place-items: center; height: 30px; }
+.banners { position: relative; }
+.dots { display: flex; justify-content: center; gap: 6px; margin: 8px 0 0; }
+.dots i { width: 7px; height: 7px; border-radius: 99px; background: var(--line); transition: all .3s; cursor: pointer; }
+.dots i.on { width: 22px; background: var(--grad); }
+.about-card h4 { font-size: 17px; margin-bottom: 6px; }
+.about-img { width: 100%; max-height: 180px; object-fit: cover; border-radius: 16px; margin-bottom: 12px; display: block; }
+.mv { padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--brand) 12%, transparent); margin-bottom: 10px; }
+.mv b { display: block; margin-bottom: 2px; } .mv p { color: var(--muted); font-size: 14px; }
+.hl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.hl div { padding: 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); display: grid; gap: 2px; }
+.hl i { font-style: normal; font-size: 22px; } .hl b { font-size: 14px; } .hl small { color: var(--muted); font-size: 12.5px; }
