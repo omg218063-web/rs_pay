@@ -463,10 +463,34 @@
   }
   const iv = (row, k) => row.querySelector(`[data-f="${k}"]`);
 
+  // image upload inside list rows (operators, menu icons)
+  function bindRowUploads(box) {
+    box.addEventListener("change", async (e) => {
+      const inp = e.target.closest("[data-upr]"); if (!inp || !inp.files[0]) return;
+      const row = inp.closest(".lrow");
+      try { const r = await uploadFile(inp.files[0]); iv(row, "image").value = r.id; row.querySelector("[data-rpv]").innerHTML = `<img src="${r.url}" alt="">`; toast("আপলোড হয়েছে", "ok"); }
+      catch (er) { toast(er.message, "err"); }
+    });
+    box.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-rclr]"); if (!b) return;
+      const row = b.closest(".lrow"); iv(row, "image").value = ""; row.querySelector("[data-rpv]").textContent = "ছবি";
+    });
+  }
+  // fixed list (cannot add / remove): each row has image + emoji + name
+  function fixedRows(id, items, names) {
+    return `<div id="${id}">${items.map((it) => `<div class="lrow" data-key="${esc(it.key)}">
+      <div class="upl"><div class="pv" data-rpv>${it.image ? `<img src="/api/media/${esc(it.image)}" alt="">` : "ছবি"}</div>
+        <input type="file" accept="image/png,image/jpeg,image/webp" data-upr><button type="button" class="btn btn-ghost btn-sm" data-rclr>মুছুন</button>
+        <input type="hidden" data-f="image" value="${esc(it.image || "")}"></div>
+      <div class="g2"><input data-f="icon" placeholder="ইমোজি" value="${esc(it.icon)}"><input data-f="label" placeholder="নাম" value="${esc(it.label)}"></div>
+      <small class="muted">${esc(names[it.key] || it.key)}</small></div>`).join("")}</div>`;
+  }
+  const readFixed = (id) => [...document.querySelectorAll(`#${id} .lrow`)].map((r) => ({ key: r.dataset.key, icon: iv(r, "icon").value, label: iv(r, "label").value, image: iv(r, "image").value }));
+
   async function settings() {
     A.site = (await api("/api/admin/site")).site;
     const s = A.site;
-    const TABS = [["gen", "সাধারণ"], ["theme", "থিম ও কালার"], ["land", "ল্যান্ডিং কনটেন্ট"], ["pay", "পেমেন্ট ও লিমিট"], ["ops", "অপারেটর"], ["contact", "যোগাযোগ"]];
+    const TABS = [["gen", "সাধারণ"], ["theme", "থিম ও কালার"], ["land", "ল্যান্ডিং কনটেন্ট"], ["about", "আমাদের সম্পর্কে"], ["menu", "অ্যাপ মেনু ও আইকন"], ["slider", "ব্যানার স্লাইডার"], ["pay", "পেমেন্ট ও লিমিট"], ["ops", "অপারেটর"], ["contact", "যোগাযোগ"]];
     let tab = "gen";
 
     const feats = listEditor("feats", s.features, {
@@ -489,6 +513,18 @@
       layout: (f) => `<input data-f="title" placeholder="ধাপের নাম" value="${esc(f.title)}"><textarea data-f="text" placeholder="বিবরণ">${esc(f.text)}</textarea>`,
       read: (r) => ({ title: iv(r, "title").value, text: iv(r, "text").value })
     }, 6);
+    const abHl = listEditor("abhl", s.about.highlights, {
+      blank: { icon: "⭐", title: "", text: "" },
+      layout: (f) => `<div class="g2"><input data-f="icon" placeholder="ইমোজি" value="${esc(f.icon)}"><input data-f="title" placeholder="টাইটেল" value="${esc(f.title)}"></div><textarea data-f="text" placeholder="বিবরণ">${esc(f.text)}</textarea>`,
+      read: (r) => ({ icon: iv(r, "icon").value, title: iv(r, "title").value, text: iv(r, "text").value })
+    }, 6);
+    const abDt = listEditor("abdt", s.about.details, {
+      blank: { label: "", value: "" },
+      layout: (f) => `<div class="g2"><input data-f="label" placeholder="লেবেল (যেমন: প্রতিষ্ঠিত)" value="${esc(f.label)}"><input data-f="value" placeholder="মান" value="${esc(f.value)}"></div>`,
+      read: (r) => ({ label: iv(r, "label").value, value: iv(r, "value").value })
+    }, 8);
+    const NAVN = { home: "নিচের বার — ১ম", recharge: "নিচের বার — ২য়", packs: "নিচের বার — ৩য়", freefire: "নিচের বার — ৪র্থ (গেম টপআপ)", profile: "নিচের বার — ৫ম (প্রোফাইল)" };
+    const MENUN = { wallet: "ওয়ালেট", orders: "অর্ডার", bills: "বিল পে", edit: "প্রোফাইল এডিট", password: "পাসওয়ার্ড", whatsapp: "WhatsApp (যোগাযোগে নম্বর থাকলে দেখায়)", call: "কল (যোগাযোগে ফোন থাকলে দেখায়)", logout: "লগআউট" };
     const methods = listEditor("methods", s.payment.methods, {
       blank: { name: "", number: "", kind: "Personal", note: "", active: true },
       layout: (m) => `<div class="g2"><input data-f="name" placeholder="নাম (bKash)" value="${esc(m.name)}"><input data-f="number" placeholder="নম্বর" value="${esc(m.number)}"></div><div class="g2"><input data-f="kind" placeholder="Personal / Agent / Merchant" value="${esc(m.kind)}"><input data-f="note" placeholder="নির্দেশনা" value="${esc(m.note)}"></div><label class="check"><input type="checkbox" data-f="active" ${m.active ? "checked" : ""}>চালু আছে</label>`,
@@ -531,7 +567,7 @@
           ${tx("hmVid", "ভিডিও লিংক (https://)", s.heroMedia.videoUrl, 'placeholder="YouTube লিংক বা .mp4 লিংক"')}
           <p class="hint full muted small">ভিডিওর জন্য YouTube লিংক (youtube.com / youtu.be) অথবা সরাসরি .mp4 ফাইলের https লিংক দিন।</p></div></div>
         <div class="card sec"><h3>কোন সেকশন দেখাবেন</h3><div class="form-grid">
-          ${ck("secStats", "স্ট্যাটস", s.sections.stats)}${ck("secSvc", "সার্ভিস", s.sections.services)}${ck("secFeat", "সুবিধা সমূহ", s.sections.features)}${ck("secSteps", "৩ ধাপ", s.sections.steps)}${ck("secFaq", "প্রশ্নোত্তর", s.sections.faq)}</div></div>
+          ${ck("secAbout", "আমাদের সম্পর্কে", s.sections.about)}${ck("secStats", "স্ট্যাটস", s.sections.stats)}${ck("secSvc", "সার্ভিস", s.sections.services)}${ck("secFeat", "সুবিধা সমূহ", s.sections.features)}${ck("secSteps", "৩ ধাপ", s.sections.steps)}${ck("secFaq", "প্রশ্নোত্তর", s.sections.faq)}</div></div>
         <div class="card sec"><h3>শুরু করুন — ধাপ সমূহ <small>(সর্বোচ্চ ৬টি)</small></h3>${stepsE.html}</div>
         <div class="card sec"><h3>স্ট্যাটস <small>(সর্বোচ্চ ৪টি)</small></h3>${stats.html}</div>
         <div class="card sec"><h3>সুবিধা সমূহ <small>(সর্বোচ্চ ৮টি)</small></h3>${feats.html}</div>
@@ -543,6 +579,23 @@
           ${tx("rMin", "সর্বনিম্ন রিচার্জ (৳)", s.orders.minRecharge, 'type="number"')}${tx("rMax", "সর্বোচ্চ রিচার্জ (৳)", s.orders.maxRecharge, 'type="number"')}
           ${tx("refB", "রেফার বোনাস (৳)", s.referral.bonus, 'type="number"')}</div>
           <p class="muted small">রেফার বোনাস: বন্ধুর প্রথম ডিপোজিট অনুমোদন হলে রেফারার পাবে। ০ দিলে বন্ধ।</p></div>`,
+      about: () => `
+        <div class="card sec"><h3>আমাদের সম্পর্কে <small>— ল্যান্ডিং পেজ ও ইউজার অ্যাপের হোমের নিচে দেখাবে</small></h3><div class="form-grid">
+          ${ck("abOn", "এই সেকশন দেখান", s.about.active)}${tx("abEy", "ছোট শিরোনাম", s.about.eyebrow)}
+          ${tx("abTi", "বড় শিরোনাম", s.about.title)}
+          <div class="field full"><label>ছবি (ঐচ্ছিক)</label><div class="upl"><div class="pv" data-pv="abImg">${s.about.image ? `<img src="/api/media/${esc(s.about.image)}" alt="">` : "নেই"}</div><input type="file" accept="image/png,image/jpeg,image/webp" data-up="abImg"><button type="button" class="btn btn-ghost btn-sm" data-clr="abImg">মুছুন</button><input type="hidden" data-k="abImg" value="${esc(s.about.image)}"></div></div>
+          ${ta("abTx", "কোম্পানির বিবরণ (বড় করে লিখুন)", s.about.text)}
+          ${ta("abMi", "আমাদের লক্ষ্য", s.about.mission)}${ta("abVi", "আমাদের স্বপ্ন", s.about.vision)}</div></div>
+        <div class="card sec"><h3>বিশেষ দিক <small>(সর্বোচ্চ ৬টি)</small></h3>${abHl.html}</div>
+        <div class="card sec"><h3>কোম্পানির তথ্য <small>— খালি ‘মান’ দেখাবে না (সর্বোচ্চ ৮টি)</small></h3>${abDt.html}</div>`,
+      menu: () => `
+        <div class="card sec"><h3>নিচের নেভিগেশন বার <small>— ছবি দিলে ইমোজির বদলে ছবি দেখাবে</small></h3>${fixedRows("navrows", s.nav, NAVN)}</div>
+        <div class="card sec"><h3>প্রোফাইল পেজের মেনু আইকন</h3>${fixedRows("menurows", s.menu, MENUN)}</div>`,
+      slider: () => `<div class="card sec"><h3>ব্যানার স্লাইডার <small>— ব্যানারগুলো নিজে নিজে বদলাবে</small></h3><div class="form-grid">
+          ${ck("slOn", "অটো স্লাইড চালু", s.slider.autoplay)}<div></div>
+          ${tx("slApp", "ইউজার অ্যাপে — কত সেকেন্ড পরপর (২-৩০)", s.slider.appSeconds, 'type="number" min="2" max="30"')}
+          ${tx("slLand", "ল্যান্ডিং অফারে — কত সেকেন্ড পরপর (২-৩০)", s.slider.landingSeconds, 'type="number" min="2" max="30"')}</div>
+          <p class="muted small">ল্যান্ডিং পেজে একসাথে ৪টা অফার দেখায়। ৪টার বেশি ব্যানার দিলে ৪টা ৪টা করে বদলাতে থাকবে। ব্যানার যোগ/এডিট করতে বাম মেনুর ‘ব্যানার’ পেজে যান।</p></div>`,
       ops: () => `<div class="card sec"><h3>অপারেটর তালিকা</h3>${opsE.html}</div>`,
       contact: () => `<div class="card sec"><h3>যোগাযোগ</h3><div class="form-grid">
           ${tx("cPh", "ফোন", s.contact.phone)}${tx("cWa", "WhatsApp নম্বর", s.contact.whatsapp, 'placeholder="8801XXXXXXXXX"')}
@@ -565,7 +618,13 @@
         draft.hero = { badge: v("hBadge"), title: v("hTitle"), subtitle: v("hSub"), cta1: v("hC1"), cta2: v("hC2") };
         draft.stats = stats.read(view); draft.features = feats.read(view); draft.faq = faqs.read(view); draft.steps = stepsE.read(view);
         draft.heroMedia = { type: v("hmType"), image: view.querySelector('[data-k="hmImg"]').value, videoUrl: v("hmVid") };
-        draft.sections = { stats: c("secStats"), services: c("secSvc"), features: c("secFeat"), steps: c("secSteps"), faq: c("secFaq") };
+        draft.sections = { stats: c("secStats"), services: c("secSvc"), features: c("secFeat"), steps: c("secSteps"), faq: c("secFaq"), about: c("secAbout") };
+      } else if (tab === "about") {
+        draft.about = { active: c("abOn"), eyebrow: v("abEy"), title: v("abTi"), text: v("abTx"), mission: v("abMi"), vision: v("abVi"), image: view.querySelector('[data-k="abImg"]').value, highlights: abHl.read(view), details: abDt.read(view) };
+      } else if (tab === "menu") {
+        draft.nav = readFixed("navrows"); draft.menu = readFixed("menurows");
+      } else if (tab === "slider") {
+        draft.slider = { autoplay: c("slOn"), appSeconds: v("slApp"), landingSeconds: v("slLand") };
       } else if (tab === "pay") {
         draft.payment = { minDeposit: v("dMin"), maxDeposit: v("dMax"), methods: methods.read(view) };
         draft.orders = { minRecharge: v("rMin"), maxRecharge: v("rMax") };
@@ -586,14 +645,11 @@
       bindUploads(view);
       if (tab === "land") { stats.bind(view); feats.bind(view); faqs.bind(view); stepsE.bind(view); }
       if (tab === "pay") methods.bind(view);
+      if (tab === "about") { abHl.bind(view); abDt.bind(view); }
+      if (tab === "menu") { bindRowUploads($("navrows")); bindRowUploads($("menurows")); }
       if (tab === "ops") {
         opsE.bind(view);
-        $("opsl").addEventListener("change", async (e) => {
-          const inp = e.target.closest("[data-upr]"); if (!inp || !inp.files[0]) return;
-          const row = inp.closest(".lrow");
-          try { const r = await uploadFile(inp.files[0]); iv(row, "image").value = r.id; row.querySelector("[data-rpv]").innerHTML = `<img src="${r.url}" alt="">`; toast("আপলোড হয়েছে", "ok"); }
-          catch (er) { toast(er.message, "err"); }
-        });
+        bindRowUploads($("opsl"));
       }
       if (tab === "theme") bindTheme();
       $("saveAll").addEventListener("click", save);
