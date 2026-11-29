@@ -23,6 +23,7 @@
         <a href="#services">সার্ভিস</a>
         <a href="#features">সুবিধা</a>
         <a href="#how">কীভাবে কাজ করে</a>
+        <a href="#about">আমাদের সম্পর্কে</a>
         <a href="#faq">প্রশ্নোত্তর</a>
       </nav>
       <div class="nav-cta">
@@ -83,8 +84,13 @@
     </section>
 
     <!-- BANNERS -->
-    <section class="wrap" id="bannerSect" hidden>
-      <div class="banner-row" id="bannerRow"></div>
+    <section class="wrap sect" id="bannerSect" hidden>
+      <div class="sect-head">
+        <span class="eyebrow">অফার</span>
+        <h2>চলমান অফার সমূহ</h2>
+      </div>
+      <div class="offer-grid" id="bannerRow"></div>
+      <div class="offer-dots" id="offerDots"></div>
     </section>
 
     <!-- FEATURES -->
@@ -112,6 +118,26 @@
         <h2>সাধারণ জিজ্ঞাসা</h2>
       </div>
       <div id="faqList"></div>
+    </section>
+
+    <!-- ABOUT -->
+    <section class="wrap sect" id="about" hidden>
+      <div class="sect-head">
+        <span class="eyebrow" id="abEyebrow"></span>
+        <h2 id="abTitle"></h2>
+      </div>
+      <div class="about-wrap">
+        <div class="about-main reveal">
+          <img id="abImg" class="about-photo" alt="" hidden>
+          <p class="about-text" id="abText"></p>
+          <div class="mv-row" id="abMV"></div>
+          <div class="hl-grid" id="abHL"></div>
+        </div>
+        <aside class="card about-info reveal" id="abInfo">
+          <h3>কোম্পানির তথ্য</h3>
+          <div class="info-list" id="abDetails"></div>
+        </aside>
+      </div>
     </section>
 
     <!-- CTA -->
