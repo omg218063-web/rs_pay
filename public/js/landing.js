@@ -65,14 +65,56 @@
     }
     if (node) { box.innerHTML = ""; box.appendChild(node); box.hidden = false; $("heroArt").hidden = true; }
 
+    // offers: 4 at a time; with more than 4 they rotate with an animation (timer set in admin)
     const lb = banners.filter((b) => b.placement === "landing");
     if (lb.length) {
       $("bannerSect").hidden = false;
-      $("bannerRow").innerHTML = lb.map((b) => {
+      const row = $("bannerRow"), dotsBox = $("offerDots");
+      const per = 4, pages = Math.ceil(lb.length / per);
+      let pg = 0;
+      const card = (b) => {
         const tag = b.link ? "a" : "div";
         const href = b.link ? ` href="${esc(b.link)}"` : "";
         return `<${tag}${href} class="bn s${b.style}${b.imageId ? " img" : ""}"${bannerStyle(b)}><b>${esc(b.title)}</b><span>${esc(b.text)}</span></${tag}>`;
-      }).join("");
+      };
+      const draw = () => {
+        let set = lb.slice(pg * per, pg * per + per);
+        if (pages > 1 && set.length < per) set = set.concat(lb.slice(0, per - set.length));
+        row.innerHTML = set.map(card).join("");
+        row.classList.remove("swap"); void row.offsetWidth; row.classList.add("swap");
+        dotsBox.innerHTML = pages > 1 ? Array.from({ length: pages }, (_, i) => `<i class="${i === pg ? "on" : ""}"></i>`).join("") : "";
+      };
+      draw();
+      const sl = site.slider || {};
+      if (pages > 1 && sl.autoplay !== false) {
+        setInterval(() => {
+          if (document.hidden) return;
+          row.classList.add("out");
+          setTimeout(() => { pg = (pg + 1) % pages; row.classList.remove("out"); draw(); }, 420);
+        }, Math.max(2, sl.landingSeconds || 5) * 1000);
+      }
+    }
+
+    // About section
+    const ab = site.about || {};
+    if (ab.active && (ab.title || ab.text) && (site.sections || {}).about !== false) {
+      $("about").hidden = false;
+      $("abEyebrow").textContent = ab.eyebrow || "আমাদের সম্পর্কে";
+      $("abTitle").textContent = ab.title;
+      $("abText").textContent = ab.text;
+      if (ab.image) { $("abImg").src = "/api/media/" + ab.image; $("abImg").hidden = false; }
+      $("abMV").innerHTML = (ab.mission ? `<div class="mv-card"><b>🎯 আমাদের লক্ষ্য</b><p>${esc(ab.mission)}</p></div>` : "") +
+        (ab.vision ? `<div class="mv-card"><b>🔭 আমাদের স্বপ্ন</b><p>${esc(ab.vision)}</p></div>` : "");
+      $("abHL").innerHTML = (ab.highlights || []).map((h) =>
+        `<div class="hl-card"><i>${esc(h.icon)}</i><b>${esc(h.title)}</b><span>${esc(h.text)}</span></div>`).join("");
+      const det = (ab.details || []).filter((d) => d.value);
+      const cc = site.contact || {};
+      const rows = det.map((d) => `<div><span>${esc(d.label)}</span><b>${esc(d.value)}</b></div>`);
+      if (cc.phone) rows.push(`<div><span>ফোন</span><b>${esc(cc.phone)}</b></div>`);
+      if (cc.email) rows.push(`<div><span>ইমেইল</span><b>${esc(cc.email)}</b></div>`);
+      if (cc.address && !det.some((d) => d.value === cc.address)) rows.push(`<div><span>ঠিকানা</span><b>${esc(cc.address)}</b></div>`);
+      $("abDetails").innerHTML = rows.join("");
+      $("abInfo").hidden = !rows.length;
     }
 
     $("featGrid").innerHTML = site.features.map((f) =>
