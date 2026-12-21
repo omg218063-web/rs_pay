@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RS PAY — লোড হচ্ছে</title><meta name="theme-color" content="#0b0718">
+<link rel="stylesheet" href="/css/theme.css">
+<style>
+body{display:grid;place-items:center;min-height:100vh;text-align:center;padding:24px;overflow:hidden;background:#0b0718;color:#f2efff}
+.muted{color:#a9a2c8}
+.st{position:relative;z-index:1;width:100%;max-width:320px}
+.st img{display:block;margin:0 auto;width:96px;height:96px;border-radius:24px;box-shadow:0 12px 40px rgba(124,58,237,.55);animation:pulse 1.8s ease-in-out infinite}
+.st h1{margin:18px 0 4px;font-size:24px}
+.ring{width:38px;height:38px;border:4px solid rgba(255,255,255,.15);border-top-color:#f5b942;border-radius:50%;margin:20px auto 12px;animation:spin .9s linear infinite}
+.bar{height:6px;border-radius:6px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:14px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7c3aed,#f5b942);transition:width 1s linear}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{50%{transform:scale(1.07)}}
+.orb{position:fixed;width:340px;height:340px;border-radius:50%;filter:blur(90px);opacity:.35;background:#7c3aed;top:-120px;left:-100px}
+.orb.b{background:#c04df0;top:auto;left:auto;bottom:-140px;right:-120px}
+</style></head>
+<body><div class="orb"></div><div class="orb b"></div>
+<div class="st">
+  <img src="/icons/icon-192.png" alt="RS PAY">
+  <h1>RS PAY</h1>
+  <div class="ring" id="ring"></div>
+  <p id="msg"><b>অ্যাপ চালু হচ্ছে…</b></p>
+  <p class="muted" id="sub">প্রথমবার একটু সময় লাগতে পারে (১০–৪০ সেকেন্ড)। অনুগ্রহ করে অপেক্ষা করুন।</p>
+  <div class="bar"><i id="bar"></i></div>
+  <p style="margin-top:16px"><button class="btn btn-primary" id="retry" hidden>আবার চেষ্টা করুন</button></p>
+</div>
+<script src="/js/start.js"></script>
+</body></html>
