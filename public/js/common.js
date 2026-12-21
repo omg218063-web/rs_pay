@@ -95,5 +95,42 @@
     catch (_) { toast("কপি করা যায়নি", "err"); }
   };
 
-  window.RS = { api, esc, toast, taka, dt, badge, sheet, btnBusy, copy, setSite, applyTheme };
+  // ---- অ্যাপ ইনস্টল (PWA) ----
+  let deferred = null;
+  const isStandalone = () => (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+  const flagInstalled = () => { try { return localStorage.getItem("rs_installed") === "1"; } catch (_) { return false; } };
+  const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const inAppBrowser = () => /FBAN|FBAV|Messenger|Instagram|Line\/|; wv\)/i.test(navigator.userAgent);
+  const installed = () => isStandalone() || flagInstalled();
+
+  function installSync() {
+    const hide = installed();
+    document.querySelectorAll(".js-install").forEach((b) => { b.hidden = hide; });
+  }
+  function howTo() {
+    let steps;
+    if (inAppBrowser()) steps = ["এই লিংকটা <b>Chrome</b> (অ্যান্ড্রয়েড) বা <b>Safari</b> (আইফোন) ব্রাউজারে খুলুন — Facebook/Messenger-এর ভেতর থেকে ইনস্টল হয় না।"];
+    else if (isIOS()) steps = ["<b>Safari</b> ব্রাউজারে সাইটটি খুলুন।", "নিচের <b>Share (⬆️)</b> বাটন চাপুন।", "<b>‘Add to Home Screen’</b> চাপুন, তারপর <b>Add</b>।"];
+    else steps = ["Chrome-এর উপরে ডানের <b>⋮ মেনু</b> চাপুন।", "<b>‘Install app’</b> বা <b>‘Add to Home screen’</b> চাপুন।", "<b>Install</b> দিন — হোম স্ক্রিনে RS PAY আইকন চলে আসবে।"];
+    sheet(`<h3 style="margin-bottom:6px">📲 অ্যাপ ইনস্টল করুন</h3><p class="muted" style="margin-bottom:10px">হোম স্ক্রিনে RS PAY আইকন — ফুল স্ক্রিন অ্যাপের মতো খুলবে।</p>
+      <ol style="padding-left:20px;line-height:1.9">${steps.map((t) => `<li>${t}</li>`).join("")}</ol>
+      <button class="btn btn-primary" style="width:100%;margin-top:14px" data-x>ঠিক আছে</button>`, (el, close) => el.querySelector("[data-x]").addEventListener("click", close));
+  }
+  async function installClick() {
+    if (deferred) {
+      const p = deferred; deferred = null;
+      try { p.prompt(); const r = await p.userChoice; if (r && r.outcome === "accepted") { try { localStorage.setItem("rs_installed", "1"); } catch (_) {} } } catch (_) {}
+      installSync();
+    } else howTo();
+  }
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e; installSync(); });
+  window.addEventListener("appinstalled", () => { deferred = null; try { localStorage.setItem("rs_installed", "1"); } catch (_) {} installSync(); toast("অ্যাপ ইনস্টল হয়েছে ✓", "ok"); });
+  document.addEventListener("click", (e) => { const b = e.target.closest(".js-install"); if (b) { e.preventDefault(); installClick(); } });
+  if (window.matchMedia) { try { matchMedia("(display-mode: standalone)").addEventListener("change", installSync); } catch (_) {} }
+  if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+  document.addEventListener("DOMContentLoaded", installSync);
+  // আগে ইনস্টল হয়ে থাকলে (Chrome) বাটন লুকাতে
+  if (navigator.getInstalledRelatedApps) navigator.getInstalledRelatedApps().then((a) => { if (a && a.length) { try { localStorage.setItem("rs_installed", "1"); } catch (_) {} installSync(); } }).catch(() => {});
+
+  window.RS = { api, esc, toast, taka, dt, badge, sheet, btnBusy, copy, setSite, applyTheme, installSync };
 })();
