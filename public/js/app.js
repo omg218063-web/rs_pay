@@ -541,6 +541,7 @@
     const u = S.me, c = S.site.contact;
     const link = `${location.origin}/login?ref=${u.referralCode}`;
     view.innerHTML = `
+      <button type="button" class="btn btn-gold js-install" hidden style="width:100%;margin-bottom:12px">📲 অ্যাপ ইনস্টল করুন</button>
       <div class="profile-top"><div class="avatar">${u.avatar ? `<img src="${media(u.avatar)}" alt="">` : esc(u.name.slice(0, 1).toUpperCase())}</div><h2>${esc(u.name)}</h2><p class="muted">${esc(u.phone)}</p></div>
       <div class="ref-box"><div><small class="muted">আপনার রেফার কোড</small><br><b>${esc(u.referralCode)}</b>${S.site.referral.bonus ? `<br><small class="muted">বন্ধু প্রথম ডিপোজিট করলে ${taka(S.site.referral.bonus)} বোনাস</small>` : ""}</div>
         <button class="btn btn-gold btn-sm" id="refCopy">লিংক কপি</button></div>
@@ -557,6 +558,7 @@
       </div>
       <div class="admin-entry"><button id="admP">🔐 অ্যাডমিন প্যানেল</button></div>`;
     $("refCopy").addEventListener("click", () => copy(link));
+    if (window.RS.installSync) window.RS.installSync();
     $("outP").addEventListener("click", S.logout);
     if ($("aboutP")) $("aboutP").addEventListener("click", aboutSheet);
     $("admP").addEventListener("click", () => sheet(`
