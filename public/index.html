@@ -11,6 +11,12 @@
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/theme.css">
   <link rel="stylesheet" href="/css/landing.css">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="RS PAY">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <script src="/js/common.js"></script>
 </head>
 <body>
@@ -27,6 +33,7 @@
         <a href="#faq">প্রশ্নোত্তর</a>
       </nav>
       <div class="nav-cta">
+        <button type="button" class="btn btn-gold btn-sm js-install" hidden>📲 অ্যাপ ইনস্টল</button>
         <a href="/login" class="btn btn-ghost btn-sm">লগইন</a>
         <a href="/login#register" class="btn btn-primary btn-sm">রেজিস্ট্রেশন</a>
       </div>
@@ -45,6 +52,7 @@
           <div class="hero-btns">
             <a href="/login#register" class="btn btn-gold" id="heroCta1"></a>
             <a href="#services" class="btn btn-ghost" id="heroCta2"></a>
+            <button type="button" class="btn btn-ghost js-install" hidden>📲 অ্যাপ ইনস্টল করুন</button>
           </div>
           <div class="ops" id="heroOps"></div>
         </div>
