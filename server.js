@@ -10,6 +10,9 @@ const connectDatabase = require("./database");
 const { seedIfNeeded, seedExtras } = require("./lib/settings");
 
 const app = express();
+
+// দ্রুত জেগে ওঠা/চেক করার জন্য — সবার আগে, ডাটাবেস ছাড়া
+app.get("/health", (req, res) => res.set("Cache-Control", "no-store").json({ ok: true }));
 const PORT = process.env.PORT || 3000;
 const production = process.env.NODE_ENV === "production";
 
@@ -76,10 +79,12 @@ app.use("/api", require("./routes/user"));
 app.use("/api/admin", require("./routes/admin"));
 app.use("/api", (req, res) => res.status(404).json({ error: "Not found" }));
 
-app.get("/health", (req, res) => res.json({ ok: true }));
-
 // ---- pages ----
 const pub = path.join(__dirname, "public");
+// সার্ভিস ওয়ার্কার সবসময় নতুনটা নিক
+app.get("/sw.js", (req, res) => { res.set("Cache-Control", "no-cache"); res.type("application/javascript"); res.sendFile(path.join(pub, "sw.js")); });
+// Android অ্যাপ (APK) যাচাইয়ের ফাইল — PWABuilder-এর দেওয়া assetlinks.json এখানে বসবে
+app.get("/.well-known/assetlinks.json", (req, res) => { res.type("application/json"); res.sendFile(path.join(pub, "assetlinks.json"), (e) => { if (e) res.status(404).json([]); }); });
 app.use(express.static(pub, { extensions: ["html"], maxAge: production ? "1h" : 0 }));
 const page = (file) => (req, res) => res.sendFile(path.join(pub, file));
 app.get("/login", page("login.html"));
